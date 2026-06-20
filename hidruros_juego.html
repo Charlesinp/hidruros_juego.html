@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Hidru-Swipe: Nomenclatura de Hidruros</title>
+<style>
+  :root{
+    --bg1:#003d3d; --bg2:#00766c; --accent:#00e0a8; --accent2:#ffe45e;
+    --ok:#5be37b; --bad:#ff5d6c; --card:#01262a; --txt:#eafffa; --card2:#013d3a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;min-height:100vh;font-family:'Trebuchet MS',Arial,sans-serif;
+    background:radial-gradient(circle at 20% 0%,var(--bg2),var(--bg1) 70%);
+    color:var(--txt);overflow-x:hidden;
+  }
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:10px 14px 26px;}
+  h1{font-size:1.25rem;text-align:center;margin:8px 0 0;color:var(--accent2);text-shadow:0 0 12px #ffe45e55;}
+  .sub{text-align:center;font-size:.76rem;opacity:.8;margin-bottom:10px;}
+  .topbar{display:flex;justify-content:space-between;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+  .pill{background:var(--card);border:1px solid #00e0a855;border-radius:20px;padding:6px 12px;font-size:.78rem;box-shadow:0 2px 8px #0006;}
+  .screen{display:none;flex:1;flex-direction:column;animation:fadein .3s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .btn{
+    background:linear-gradient(135deg,var(--accent),#00b894);
+    border:none;color:#012; padding:14px;border-radius:14px;font-size:1rem;font-weight:800;
+    cursor:pointer;box-shadow:0 4px 0 #006652,0 6px 14px #0007;margin:6px 0;width:100%;transition:transform .08s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #006652;}
+  .btn.secondary{background:linear-gradient(135deg,#ffe45e,#ffb347);box-shadow:0 4px 0 #b3791e,0 6px 14px #0007;}
+  .btn.ghost{background:transparent;border:2px solid #00e0a877;box-shadow:none;color:var(--txt);}
+  .btn:disabled{opacity:.4;}
+  .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 4px 16px #0007;margin-bottom:12px;border:1px solid #00e0a833;}
+  .modegrid{display:flex;flex-direction:column;gap:8px;}
+  .progressbar{height:10px;background:#012;border-radius:6px;overflow:hidden;margin:6px 0 14px;border:1px solid #00e0a833;}
+  .progressbar>div{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .3s;}
+
+  /* SWIPE DECK */
+  .deckwrap{position:relative;height:280px;margin-top:6px;}
+  .swcard{
+    position:absolute;inset:0;background:linear-gradient(160deg,var(--card2),#012);border-radius:22px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    box-shadow:0 10px 26px #0008;border:1px solid #00e0a855;cursor:grab;user-select:none;
+    transition:transform .25s,opacity .25s;padding:18px;
+  }
+  .swcard .formula{font-size:2.4rem;font-weight:800;color:var(--accent2);letter-spacing:1px;}
+  .swcard .formula sub{font-size:1.3rem;}
+  .swcard .hint{font-size:.78rem;opacity:.6;margin-top:8px;}
+  .swcard .answers{display:none;margin-top:14px;}
+  .swcard.flipped .answers{display:block;}
+  .swcard .answers .trad{font-size:1.3rem;color:var(--ok);font-weight:800;}
+  .swcard .answers .sist{font-size:.95rem;color:var(--accent2);margin-top:4px;}
+  .swipehint{display:flex;justify-content:space-between;font-size:.72rem;opacity:.65;margin-top:10px;padding:0 6px;}
+  .swbtns{display:flex;gap:10px;margin-top:14px;}
+  .swbtns button{flex:1;border:none;border-radius:14px;padding:14px;font-weight:800;font-size:.95rem;cursor:pointer;}
+  .swbtns .no{background:var(--bad);color:#220;}
+  .swbtns .yes{background:var(--ok);color:#022;}
+
+  /* QUIZ */
+  .qtext{font-size:1.05rem;text-align:center;margin:8px 0 14px;line-height:1.5;}
+  .qtext .formula-big{font-size:1.7rem;color:var(--accent2);font-weight:800;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .opt{background:var(--card2);border:2px solid #00e0a855;border-radius:12px;padding:13px;text-align:center;font-weight:700;cursor:pointer;font-size:.95rem;}
+  .opt.correct{background:var(--ok)!important;border-color:var(--ok)!important;color:#012;}
+  .opt.wrong{background:var(--bad)!important;border-color:var(--bad)!important;color:#200;}
+  .feedback{text-align:center;font-weight:800;font-size:1.05rem;min-height:26px;margin-top:8px;}
+  .feedback.ok{color:var(--ok);} .feedback.bad{color:var(--bad);}
+
+  /* BUILDER MODE (tap pieces to construct the name) */
+  .buildarea{min-height:50px;background:var(--card2);border-radius:12px;border:2px dashed #00e0a877;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:10px;margin:10px 0;font-weight:700;font-size:1rem;}
+  .piecebank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .piece{background:var(--accent2);color:#222;padding:9px 14px;border-radius:10px;font-weight:700;cursor:pointer;font-size:.9rem;}
+  .piece.used{opacity:.25;cursor:default;}
+
+  .resultscreen{text-align:center;}
+  .bigemoji{font-size:3.4rem;margin:8px 0;}
+  .statrow{display:flex;justify-content:space-around;margin:14px 0;}
+  .statrow div{background:var(--card2);border-radius:12px;padding:10px 14px;border:1px solid #00e0a833;}
+  footer{text-align:center;font-size:.68rem;opacity:.5;margin-top:auto;padding-top:14px;}
+  .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#012;color:#fff;padding:10px 18px;border-radius:30px;font-size:.85rem;z-index:999;box-shadow:0 4px 12px #0008;opacity:0;transition:opacity .3s;border:1px solid var(--accent);}
+  .toast.show{opacity:1;}
+  .tag{background:#013d3a;border:1px solid var(--accent);border-radius:8px;padding:3px 9px;font-size:.65rem;}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>💧 Hidru-Swipe</h1>
+  <div class="sub">Memoriza la nomenclatura de hidruros en minutos — deslizar, adivinar y construir</div>
+
+  <div class="topbar">
+    <div class="pill">⭐ <span id="xpDisplay">0</span> XP</div>
+    <div class="pill">🔥 <span id="streakDisplay">0</span></div>
+    <div class="pill">🔁 repasos: <span id="dueCount">0</span></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="card">
+      <b>Hidruros covalentes y sus nombres</b>
+      <p style="font-size:.84rem;opacity:.85;margin:8px 0 0">
+        Aprende fórmula → nombre tradicional → nombre sistemático. Usa repetición espaciada:
+        lo que falles vuelve a aparecer pronto, lo que domines se espacia más.
+      </p>
+    </div>
+    <div class="card modegrid">
+      <button class="btn" data-mode="swipe">👉 Deslizar y memorizar</button>
+      <button class="btn" data-mode="quiz">❓ Quiz: ¿cuál es el nombre?</button>
+      <button class="btn" data-mode="reverse">🔄 Quiz inverso: ¿cuál es la fórmula?</button>
+      <button class="btn secondary" data-mode="build">🧩 Constructor de nombres</button>
+    </div>
+    <button class="btn ghost" id="btnReview">🧠 Repaso espaciado pendiente</button>
+    <button class="btn ghost" id="btnReset">Reiniciar progreso</button>
+  </div>
+
+  <!-- SWIPE SCREEN -->
+  <div class="screen" id="screen-swipe">
+    <button class="btn ghost" data-back="home">← Volver</button>
+    <div class="progressbar"><div id="swipeProgress" style="width:0%"></div></div>
+    <div class="deckwrap"><div class="swcard" id="swcard">
+      <div class="formula" id="swFormula">NH<sub>3</sub></div>
+      <div class="hint">Toca la tarjeta para ver el nombre</div>
+      <div class="answers" id="swAnswers">
+        <div class="trad" id="swTrad">Amoniaco</div>
+        <div class="sist" id="swSist">Trihidruro de nitrógeno</div>
+      </div>
+    </div></div>
+    <div class="swipehint"><span>⬅️ No lo sabía</span><span>Sí lo sabía ➡️</span></div>
+    <div class="swbtns">
+      <button class="no" id="swNo">😵 No lo sabía</button>
+      <button class="yes" id="swYes">😎 Lo sabía</button>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen" id="screen-quiz">
+    <button class="btn ghost" data-back="home">← Volver</button>
+    <div class="progressbar"><div id="quizProgress" style="width:0%"></div></div>
+    <div class="card">
+      <div class="qtext" id="quizQuestion">¿Cómo se llama <span class="formula-big">NH₃</span>?</div>
+      <div class="options" id="quizOptions"></div>
+    </div>
+    <div class="feedback" id="quizFeedback"></div>
+  </div>
+
+  <!-- BUILDER SCREEN -->
+  <div class="screen" id="screen-build">
+    <button class="btn ghost" data-back="home">← Volver</button>
+    <div class="progressbar"><div id="buildProgress" style="width:0%"></div></div>
+    <div class="card">
+      <div class="qtext" id="buildQuestion">Construye el nombre sistemático de <span class="formula-big">NH₃</span></div>
+      <div class="buildarea" id="buildArea"></div>
+      <div class="piecebank" id="pieceBank"></div>
+    </div>
+    <div class="feedback" id="buildFeedback"></div>
+    <button class="btn" id="buildCheck">Comprobar</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="screen-result">
+    <div class="card resultscreen">
+      <div class="bigemoji" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">¡Ronda completada!</h2>
+      <div class="statrow">
+        <div>✅ <span id="resCorrect">0</span></div>
+        <div>❌ <span id="resWrong">0</span></div>
+        <div>⭐ +<span id="resXp">0</span></div>
+      </div>
+      <button class="btn" id="resultHome">Volver al inicio</button>
+    </div>
+  </div>
+
+  <footer>Repetición espaciada + recuperación activa + construcción de nombres = memoria a largo plazo 💧</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== DATA (corregido: SiH4 -> Tetrahidruro de silicio) ===================== */
+const DATA = [
+  {f:"NH₃", trad:"Amoniaco", sist:"Trihidruro de nitrógeno", pieces:["Tri","hidruro","de","nitrógeno"]},
+  {f:"PH₃", trad:"Fosfina", sist:"Trihidruro de fósforo", pieces:["Tri","hidruro","de","fósforo"]},
+  {f:"AsH₃", trad:"Arsina", sist:"Trihidruro de arsénico", pieces:["Tri","hidruro","de","arsénico"]},
+  {f:"BH₃", trad:"Borano", sist:"Trihidruro de boro", pieces:["Tri","hidruro","de","boro"]},
+  {f:"SbH₃", trad:"Estibina", sist:"Trihidruro de antimonio", pieces:["Tri","hidruro","de","antimonio"]},
+  {f:"CH₄", trad:"Metano", sist:"Tetrahidruro de carbono", pieces:["Tetra","hidruro","de","carbono"]},
+  {f:"SiH₄", trad:"Silano", sist:"Tetrahidruro de silicio", pieces:["Tetra","hidruro","de","silicio"]},
+];
+
+/* ===================== STATE ===================== */
+const STORE_KEY = "hidru-swipe-v1";
+function loadState(){
+  try{ const raw = localStorage.getItem(STORE_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return { xp:0, streak:0, srs:{} };
+}
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+let state = loadState();
+
+function ensureSrs(f){ if(!state.srs[f]) state.srs[f]={box:0,due:0}; return state.srs[f]; }
+const BOX_MIN = [0,1,10,60,1440,4320,10080];
+function srsAnswer(f, correct){
+  const s = ensureSrs(f);
+  s.box = correct ? Math.min(s.box+1, BOX_MIN.length-1) : 0;
+  s.due = Date.now() + BOX_MIN[s.box]*60000;
+  saveState();
+}
+function dueElements(){
+  const now = Date.now();
+  return DATA.filter(d=>{ const s=state.srs[d.f]; return s && s.due<=now; });
+}
+
+function $(id){ return document.getElementById(id); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('screen-'+id).classList.add('active'); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1600); }
+function addXp(n){ state.xp+=n; $('xpDisplay').textContent=state.xp; saveState(); }
+function updateTop(){ $('xpDisplay').textContent=state.xp; $('streakDisplay').textContent=state.streak; $('dueCount').textContent=dueElements().length; }
+
+let session=null;
+function startSession(mode, items){
+  session = {mode, items: shuffle(items), idx:0, correct:0, wrong:0, xp:0};
+  if(mode==='swipe') runSwipe();
+  else if(mode==='quiz') runQuiz(false);
+  else if(mode==='reverse') runQuiz(true);
+  else if(mode==='build') runBuild();
+}
+function nextOrFinish(){
+  session.idx++;
+  if(session.idx>=session.items.length){ finishSession(); return false; }
+  return true;
+}
+function finishSession(){
+  addXp(session.xp); saveState();
+  $('resCorrect').textContent=session.correct;
+  $('resWrong').textContent=session.wrong;
+  $('resXp').textContent=session.xp;
+  $('resultEmoji').textContent = session.wrong===0?'🌟':(session.correct>session.wrong?'🎉':'💪');
+  $('resultTitle').textContent = session.wrong===0?'¡Memoria perfecta!':'¡Ronda completada!';
+  showScreen('result');
+  updateTop();
+}
+
+/* ---------- SWIPE ---------- */
+function runSwipe(){ showScreen('swipe'); renderSwipe(); }
+function renderSwipe(){
+  const item = session.items[session.idx];
+  const card = $('swcard');
+  card.classList.remove('flipped');
+  $('swFormula').innerHTML = item.f;
+  $('swTrad').textContent = item.trad;
+  $('swSist').textContent = item.sist;
+  $('swipeProgress').style.width = (100*session.idx/session.items.length)+'%';
+  card.onclick = ()=> card.classList.toggle('flipped');
+}
+$('swNo').onclick = ()=>{
+  const item = session.items[session.idx];
+  srsAnswer(item.f, false); session.wrong++;
+  if(nextOrFinish()) renderSwipe();
+};
+$('swYes').onclick = ()=>{
+  const item = session.items[session.idx];
+  srsAnswer(item.f, true); session.correct++; session.xp+=5; state.streak++; saveState();
+  if(nextOrFinish()) renderSwipe();
+};
+
+/* ---------- QUIZ (normal + reverse) ---------- */
+function runQuiz(reverse){
+  session.reverse = reverse;
+  showScreen('quiz');
+  renderQuiz();
+}
+function renderQuiz(){
+  const item = session.items[session.idx];
+  $('quizProgress').style.width = (100*session.idx/session.items.length)+'%';
+  $('quizFeedback').textContent=''; $('quizFeedback').className='feedback';
+  let correctVal, optsPool;
+  if(!session.reverse){
+    $('quizQuestion').innerHTML = `¿Cómo se llama <span class="formula-big">${item.f}</span>?`;
+    correctVal = item.trad+" / "+item.sist;
+    optsPool = shuffle(DATA.filter(d=>d.f!==item.f)).slice(0,3).map(d=>d.trad+" / "+d.sist);
+  } else {
+    $('quizQuestion').innerHTML = `¿Cuál es la fórmula de <b>${item.trad}</b> (${item.sist})?`;
+    correctVal = item.f;
+    optsPool = shuffle(DATA.filter(d=>d.f!==item.f)).slice(0,3).map(d=>d.f);
+  }
+  const opts = shuffle([correctVal, ...optsPool]);
+  const optDiv = $('quizOptions');
+  optDiv.innerHTML='';
+  opts.forEach(opt=>{
+    const b=document.createElement('div');
+    b.className='opt'; b.innerHTML=opt;
+    b.onclick=()=>handleQuizAnswer(b, opt, correctVal, item);
+    optDiv.appendChild(b);
+  });
+}
+function handleQuizAnswer(btnEl, chosen, correctVal, item){
+  document.querySelectorAll('.opt').forEach(o=>o.onclick=null);
+  const correct = chosen===correctVal;
+  document.querySelectorAll('.opt').forEach(o=>{
+    if(o.innerHTML===correctVal) o.classList.add('correct');
+    else if(o===btnEl) o.classList.add('wrong');
+  });
+  srsAnswer(item.f, correct);
+  if(correct){ session.correct++; session.xp+=8; state.streak++; $('quizFeedback').textContent='✅ ¡Correcto!'; $('quizFeedback').className='feedback ok'; }
+  else { session.wrong++; state.streak=0; $('quizFeedback').textContent='❌ Era: '+correctVal; $('quizFeedback').className='feedback bad'; }
+  saveState();
+  setTimeout(()=>{ if(nextOrFinish()) renderQuiz(); }, 1100);
+}
+
+/* ---------- BUILDER ---------- */
+function runBuild(){ showScreen('build'); renderBuild(); }
+function renderBuild(){
+  const item = session.items[session.idx];
+  $('buildProgress').style.width = (100*session.idx/session.items.length)+'%';
+  $('buildQuestion').innerHTML = `Construye el nombre sistemático de <span class="formula-big">${item.f}</span>`;
+  $('buildArea').innerHTML=''; $('buildFeedback').textContent=''; $('buildFeedback').className='feedback';
+  session.built = [];
+  const allPieces = shuffle([...item.pieces, ...shuffle(DATA.flatMap(d=>d.pieces)).filter(p=>!item.pieces.includes(p)).slice(0,3)]);
+  const bank = $('pieceBank');
+  bank.innerHTML='';
+  allPieces.forEach((piece, idx)=>{
+    const p = document.createElement('div');
+    p.className='piece'; p.textContent=piece; p.dataset.idx=idx;
+    p.onclick=()=>{
+      if(p.classList.contains('used')) return;
+      p.classList.add('used');
+      session.built.push(piece);
+      renderBuildArea();
+    };
+    bank.appendChild(p);
+  });
+  $('buildCheck').onclick = ()=> checkBuild(item);
+}
+function renderBuildArea(){
+  $('buildArea').innerHTML = session.built.map(p=>`<span class="tag">${p}</span>`).join(' ');
+}
+function checkBuild(item){
+  const built = session.built.join(' ').toLowerCase().replace(/\s+/g,' ').trim();
+  const correctStr = item.pieces.join(' ').toLowerCase();
+  const correct = built === correctStr;
+  srsAnswer(item.f, correct);
+  if(correct){ session.correct++; session.xp+=10; state.streak++; $('buildFeedback').textContent='✅ ¡Perfecto: '+item.sist+'!'; $('buildFeedback').className='feedback ok'; }
+  else { session.wrong++; state.streak=0; $('buildFeedback').textContent='❌ Era: '+item.sist; $('buildFeedback').className='feedback bad'; }
+  saveState();
+  $('buildCheck').onclick=null;
+  setTimeout(()=>{ if(nextOrFinish()) renderBuild(); }, 1400);
+}
+
+/* ===================== REVIEW & WIRING ===================== */
+function startReview(){
+  const due = dueElements();
+  if(due.length===0){ toast('🎉 No tienes repasos pendientes ahora.'); return; }
+  startSession('quiz', due);
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.back)));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startSession(b.dataset.mode, DATA)));
+$('btnReview').addEventListener('click', startReview);
+$('btnReset').addEventListener('click', ()=>{
+  if(confirm('¿Borrar todo tu progreso?')){ localStorage.removeItem(STORE_KEY); state=loadState(); updateTop(); }
+});
+$('resultHome').addEventListener('click', ()=> showScreen('home'));
+updateTop();
+</script>
+</body>
+</html>
